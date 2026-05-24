@@ -21,8 +21,13 @@ const getDurationSeconds = async (videoId) => {
       },
       timeout: 6000,
     });
-    const match = res.data.match(/"lengthSeconds":"(\d+)"/);
-    return match ? parseInt(match[1]) : null;
+    // YouTube uses "lengthSeconds":"300" in some formats and "lengthSeconds":300 in others
+    const secMatch = res.data.match(/"lengthSeconds":"?(\d+)"?/);
+    if (secMatch) return parseInt(secMatch[1]);
+    // Fallback: approxDurationMs is present in some page variants
+    const msMatch = res.data.match(/"approxDurationMs":"(\d+)"/);
+    if (msMatch) return Math.round(parseInt(msMatch[1]) / 1000);
+    return null;
   } catch {
     return null; // Non-fatal — duration just won't show for this video
   }

@@ -32,13 +32,14 @@ const archiveOldItems = async () => {
     console.log(`[archive] Auto-archived ${archivedCfm.modifiedCount} Come Follow Me lessons older than 14 days`);
   }
 
-  // Hard delete after 14 days total for regular content, 30 days for Come Follow Me
+  // Hard delete after 14 days for regular content (regardless of archived flag — safety net for
+  // items that were never explicitly archived due to a missed cron run).
+  // CFM requires archived=true first, then deletes after 30 days.
   const thirtyDays = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const deleted = await FeedItem.deleteMany({
-    archived: true,
     $or: [
       { category: { $ne: 'come-follow-me' }, publishedAt: { $lt: fourteenDays } },
-      { category: 'come-follow-me', publishedAt: { $lt: thirtyDays } },
+      { archived: true, category: 'come-follow-me', publishedAt: { $lt: thirtyDays } },
     ],
   });
   if (deleted.deletedCount > 0) {
@@ -48,7 +49,7 @@ const archiveOldItems = async () => {
 
 connectDB().then(async () => {
   await seedDefaultData();
-  await archiveOldItems();
+  await archiveOldItems().catch(console.error);
   refreshAllFeeds().catch(console.error);
 });
 

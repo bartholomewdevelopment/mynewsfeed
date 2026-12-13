@@ -54,9 +54,13 @@ connectDB().then(async () => {
 });
 
 const isProd = process.env.NODE_ENV === 'production';
-app.use(cors({
-  origin: isProd ? process.env.CLIENT_URL : (process.env.CLIENT_URL || 'http://localhost:5174'),
-}));
+// CLIENT_URL may list several origins, comma-separated — e.g. this app's own
+// site plus the bartdev hidden-admin (https://bartholomewdevelopment.com).
+const allowedOrigins = (process.env.CLIENT_URL || (isProd ? '' : 'http://localhost:5174'))
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 app.use('/api/auth', require('./routes/auth'));
